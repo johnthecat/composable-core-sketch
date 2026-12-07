@@ -2,22 +2,22 @@
 
 use parity_scale_codec::{Decode, Encode};
 
-use crate::{Bytes, Bytes32, Bytes64, CallError, wire, wire_trait};
+use crate::{CallError, wire, wire_trait};
 
 /// Request to sign raw bytes with one of the product's accounts.
 #[derive(Debug, PartialEq, Eq, Encode, Decode)]
 pub struct HostSignRawRequest {
 	/// Public key of the account to sign with.
-	pub public_key: Bytes32,
+	pub public_key: [u8; 32],
 	/// Bytes to sign, passed to the wallet as given.
-	pub payload: Bytes,
+	pub payload: Vec<u8>,
 }
 
 /// A raw-bytes signature.
 #[derive(Debug, PartialEq, Eq, Encode, Decode)]
 pub struct HostSignRawResponse {
 	/// 64 signature bytes.
-	pub signature: Bytes64,
+	pub signature: [u8; 64],
 }
 
 /// Why raw bytes were not signed.

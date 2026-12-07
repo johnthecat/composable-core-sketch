@@ -1,27 +1,26 @@
 // The host page: builds the core over the extension points it implements and
-// the providers it picks, and drives it with the stand-in product.
+// the providers it picks, and drives it with a demo product that uses the
+// product SDK. The core, each provider and the product SDK are npm packages,
+// each with its own WASM module; the page composes them here.
 
 import "./style.css";
 
-import type {
-  Notifier,
-  UserConfirmationReview,
-  Wallet,
-} from "@sketch/host-extension";
-
-import init, {
+import { logNotifier } from "@sketch/host-provider-notifier-log";
+import { MockPhone, PhoneDecision } from "@sketch/host-provider-wallet-mock";
+import {
+  HostRuntime,
+  type Notifier,
+  type UserConfirmationReview,
+  type Wallet,
+} from "@sketch/host-runtime";
+import {
   FrameLeg,
   getAccountsFrame,
-  hostRuntime,
-  logNotifier,
-  MockPhone,
-  PhoneDecision,
   pushNotificationFrame,
   signRawFrame,
   storageReadFrame,
   storageWriteFrame,
-  type HostRuntime,
-} from "../wasm/host_app_web_wasm.js";
+} from "@sketch/product-sdk";
 import {
   memoryStorage,
   pageConfirmation,
@@ -34,7 +33,7 @@ import {
   type TrackingWallet,
   type WalletRequest,
 } from "./tracking-wallet.js";
-import { StandInProduct, type Frame } from "./stand-in-product.js";
+import { DemoProduct, type Frame } from "./demo-product.js";
 import { TypeScriptWallet } from "./ts-wallet.js";
 
 type WalletChoice = "tracked" | "provider" | "typescript" | "none";
@@ -62,8 +61,6 @@ const requestRows = element<HTMLTableSectionElement>("requests");
 const notice = element<HTMLParagraphElement>("notice");
 
 async function main(): Promise<void> {
-  // One WASM binary holds the core and the providers this app links.
-  await init();
   const phone = new MockPhone(
     Number(element<HTMLInputElement>("sign-delay").value),
   );
@@ -109,7 +106,7 @@ async function main(): Promise<void> {
   // Connecting the product gives it a product runtime; disconnecting frees
   // it, which drops the calls it still has in flight.
   let runtime: HostRuntime | undefined;
-  let product: StandInProduct | undefined;
+  let product: DemoProduct | undefined;
   let stopFollowing: (() => void) | undefined;
   const labels = new Map<string, string>();
   const logFrame = (frame: Frame) => {
@@ -125,7 +122,7 @@ async function main(): Promise<void> {
   const connectProduct = (current: HostRuntime) => {
     // Request ids restart with each connection.
     labels.clear();
-    product = new StandInProduct(current, "sketch-product", logFrame);
+    product = new DemoProduct(current, "sketch-product", logFrame);
   };
   const disconnectProduct = () => {
     stopFollowing = undefined;
@@ -136,14 +133,14 @@ async function main(): Promise<void> {
   };
   const compose = () => {
     disconnectProduct();
-    runtime?.free();
+    runtime?.uniffiDestroy();
     composition += 1;
     renderRequests([]);
     notice.textContent = "";
     const walletChoice = checked<WalletChoice>("wallet");
     const notifierChoice = checked<NotifierChoice>("notifier");
     currentWallet = pickWallet(walletChoice);
-    runtime = hostRuntime(
+    runtime = new HostRuntime(
       storage,
       confirmation,
       currentWallet,
@@ -167,7 +164,7 @@ async function main(): Promise<void> {
   };
   const text = () => new TextEncoder().encode(productText.value);
   element("product-sign").addEventListener("click", async () => {
-    // The stand-in signs with the wallet's first account; without a wallet
+    // The product signs with the wallet's first account; without a wallet
     // the core answers Unsupported whatever the key.
     const [first] = (await currentWallet?.accounts()) ?? [];
     const publicKey = first?.publicKey ?? new Uint8Array(32);
@@ -249,7 +246,7 @@ async function main(): Promise<void> {
 /** Show `review` on the page until the user approves or denies it. */
 function askUser(review: UserConfirmationReview): Promise<boolean> {
   const panel = element<HTMLDivElement>("confirmation");
-  const { productId, publicKey, payload } = review.value;
+  const { productId, publicKey, payload } = review.inner;
   element("confirmation-text").textContent =
     `${productId} asks to sign "${new TextDecoder().decode(payload)}" with ${shortHex(publicKey)}.`;
   panel.hidden = false;

@@ -7,7 +7,7 @@ import type {
   ProductStorage,
   UserConfirmation,
   UserConfirmationReview,
-} from "@sketch/host-extension";
+} from "@sketch/host-runtime";
 
 /** How the page answers a confirmation. */
 export type ConfirmationMode = "ask" | "approve" | "deny";

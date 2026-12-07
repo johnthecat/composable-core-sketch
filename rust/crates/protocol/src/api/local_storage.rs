@@ -2,7 +2,7 @@
 
 use parity_scale_codec::{Decode, Encode};
 
-use crate::{Bytes, CallError, wire, wire_trait};
+use crate::{CallError, wire, wire_trait};
 
 /// Request to read a value from the product's storage.
 #[derive(Debug, PartialEq, Eq, Encode, Decode)]
@@ -15,7 +15,7 @@ pub struct HostLocalStorageReadRequest {
 #[derive(Debug, PartialEq, Eq, Encode, Decode)]
 pub struct HostLocalStorageReadResponse {
 	/// Stored value, if present.
-	pub value: Option<Bytes>,
+	pub value: Option<Vec<u8>>,
 }
 
 /// Request to write a value into the product's storage.
@@ -24,7 +24,7 @@ pub struct HostLocalStorageWriteRequest {
 	/// Storage key to write.
 	pub key: String,
 	/// Value to store at the key.
-	pub value: Bytes,
+	pub value: Vec<u8>,
 }
 
 /// Why a storage operation failed.

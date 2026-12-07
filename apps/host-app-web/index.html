@@ -9,12 +9,12 @@
     <header>
       <h1>Composable Core sketch</h1>
       <p>
-        One WASM binary holds the core and the providers this app links. The
-        page implements storage and confirmation itself, and picks a wallet and
-        a notifier. A stand-in product drives the core with protocol frames,
-        the same frames on every host.
+        The core, each provider and the product SDK are npm packages, one
+        WASM module each, composed on this page. The page implements storage and confirmation itself, and picks a wallet and
+        a notifier. A demo product drives the core through the product SDK's
+        protocol frames, the same frames on every host.
       </p>
-      <p id="boot-status" class="muted">Loading the WASM binary…</p>
+      <p id="boot-status" class="muted">Loading the WASM modules…</p>
     </header>
     <main>
       <section aria-labelledby="composition-title">
@@ -68,7 +68,7 @@
       </section>
 
       <section aria-labelledby="product-title" class="wide">
-        <h2 id="product-title">Stand-in product</h2>
+        <h2 id="product-title">Demo product</h2>
         <p class="muted">
           Each button sends the frame a product would send. The composition
           never changes these frames. Reconnecting frees the product runtime:

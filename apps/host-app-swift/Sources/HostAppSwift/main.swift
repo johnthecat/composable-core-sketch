@@ -3,9 +3,10 @@
 // and confirmation. It wraps the wallet provider in Swift to see every request
 // the core sends to it, and plays a product by sending protocol frames.
 //
-// The product's frames come from the stand-in product (`signRawFrame`,
-// `describeFrame`, ...), the same one the web host app drives the core with.
-// Built from the protocol crate's types, they are the bytes a product sends.
+// The product talks to the core only through the product SDK
+// (`signRawFrame`, `describeFrame`, ...), the same one the web host app's
+// product uses. Built from the protocol's types, its frames are the bytes a
+// product sends.
 
 import Foundation
 import HostAppNative
@@ -55,11 +56,11 @@ final class TrackingWallet: Wallet, @unchecked Sendable {
         self.inner = inner
     }
 
-    func accounts() async throws -> [ProductAccount] {
+    func accounts() async throws -> [WalletAccount] {
         try await track("accounts") { try await self.inner.accounts() }
     }
 
-    func sign(request: SignRequest) async throws -> Signature {
+    func sign(request: SignRequest) async throws -> Data {
         try await track("sign \(request.payload.count) bytes") {
             try await self.inner.sign(request: request)
         }
@@ -90,7 +91,7 @@ final class TrackingListener: AccountsListener, @unchecked Sendable {
         self.core = core
     }
 
-    func accountsChanged(accounts: [ProductAccount]) {
+    func accountsChanged(accounts: [WalletAccount]) {
         print("  [wallet] pushed: \(accounts.map(\.name))")
         core.accountsChanged(accounts: accounts)
     }
@@ -168,7 +169,7 @@ setvbuf(stdout, nil, _IOLBF, 0)
 let phone = MockPhone(signDelayMs: 200)
 phone.addAccount(name: "alice")
 let confirmation = ScriptedConfirmation()
-let runtime = hostRuntime(
+let runtime = HostRuntime(
     productStorage: MemoryStorage(),
     userConfirmation: confirmation,
     wallet: TrackingWallet(inner: phone.wallet()),
@@ -206,7 +207,7 @@ check(sink.items == 2, "a stopped subscription receives nothing more")
 
 print("[host] a runtime with no providers attached")
 let bareSink = PrintingSink()
-let bare = hostRuntime(
+let bare = HostRuntime(
     productStorage: MemoryStorage(),
     userConfirmation: confirmation,
     wallet: nil,

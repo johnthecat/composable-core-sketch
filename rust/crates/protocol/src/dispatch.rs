@@ -1,4 +1,4 @@
-//! The method table a dispatcher serves: each protocol method's wire pair and
+//! The method table the core serves: each protocol method's wire pair and
 //! a handler that decodes its request and calls the trait. The handler encodes
 //! what the trait returns.
 //!

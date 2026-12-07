@@ -11,9 +11,9 @@
 # Library mode reads the UniFFI metadata of every crate the library links, so
 # one run covers:
 #   - the core;
-#   - the interface crate;
-#   - the protocol;
-#   - both providers.
+#   - its extension points;
+#   - both providers;
+#   - the product SDK.
 
 set -euo pipefail
 

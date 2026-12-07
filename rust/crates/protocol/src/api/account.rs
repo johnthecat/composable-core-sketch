@@ -2,15 +2,13 @@
 
 use parity_scale_codec::{Decode, Encode};
 
-use crate::{Bytes32, CallError, Subscription, wire, wire_trait};
+use crate::{CallError, Subscription, wire, wire_trait};
 
-/// An account a product may sign with. The `Wallet` extension point carries
-/// it too, so it is a `#[protocol_record]`.
-#[host_macros::protocol_record]
+/// An account a product may sign with.
 #[derive(Debug, Clone, PartialEq, Eq, Encode, Decode)]
 pub struct ProductAccount {
 	/// 32-byte public key that identifies the account.
-	pub public_key: Bytes32,
+	pub public_key: [u8; 32],
 	/// Name the user gave the account.
 	pub name: String,
 }

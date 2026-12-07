@@ -1,11 +1,12 @@
 //! The `UserConfirmation` extension point: the host asks the user before the
 //! core goes on.
 
-use host_macros::{extension_error, extension_point, extension_type};
-use protocol::{Bytes, Bytes32};
+use host_extension_macros::{extension_error, extension_point};
+
+use crate::Bytes32;
 
 /// What the host asks the user to confirm.
-#[extension_type]
+#[derive(uniffi::Enum)]
 pub enum UserConfirmationReview {
 	/// A product asks to sign raw bytes.
 	SignRaw {
@@ -14,7 +15,7 @@ pub enum UserConfirmationReview {
 		/// Public key of the account to sign with.
 		public_key: Bytes32,
 		/// The bytes to sign, as the product sent them.
-		payload: Bytes,
+		payload: Vec<u8>,
 	},
 }
 

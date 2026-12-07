@@ -3,13 +3,12 @@
 // standing in for real ones, not cryptographic keys or signatures.
 
 import {
-  WalletException,
+  WalletError,
   type AccountsListener,
-  type ProductAccount,
+  type WalletAccount,
   type SignRequest,
-  type Signature,
   type Wallet,
-} from "@sketch/host-extension";
+} from "@sketch/host-runtime";
 
 async function sha(algorithm: "SHA-256" | "SHA-512", ...parts: Uint8Array[]) {
   const joined = new Uint8Array(
@@ -25,7 +24,7 @@ async function sha(algorithm: "SHA-256" | "SHA-512", ...parts: Uint8Array[]) {
 
 /** An in-memory wallet that signs at once. */
 export class TypeScriptWallet implements Wallet {
-  #accounts: ProductAccount[] = [];
+  #accounts: WalletAccount[] = [];
   #listener: AccountsListener | undefined;
 
   /** Add an account named `name`, and push the new list to the listener. */
@@ -38,18 +37,18 @@ export class TypeScriptWallet implements Wallet {
     this.#listener?.accountsChanged(this.#accounts);
   }
 
-  async accounts(): Promise<ProductAccount[]> {
+  async accounts(): Promise<WalletAccount[]> {
     return this.#accounts;
   }
 
-  async sign(request: SignRequest): Promise<Signature> {
+  async sign(request: SignRequest): Promise<Uint8Array> {
     const known = this.#accounts.some((account) =>
       account.publicKey.every(
         (byte, index) => byte === request.publicKey[index],
       ),
     );
-    if (!known) throw new WalletException({ tag: "UnknownAccount" });
-    return { bytes: await sha("SHA-512", request.publicKey, request.payload) };
+    if (!known) throw new WalletError.UnknownAccount();
+    return sha("SHA-512", request.publicKey, request.payload);
   }
 
   setAccountsListener(listener: AccountsListener): void {
