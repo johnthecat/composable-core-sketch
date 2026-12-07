@@ -1,0 +1,14 @@
+{
+  // What each package's `tsc` shares. It writes only the declarations:
+  // `bun build` writes the JavaScript.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM"],
+    "strict": true,
+    "skipLibCheck": true,
+    "declaration": true,
+    "emitDeclarationOnly": true
+  }
+}

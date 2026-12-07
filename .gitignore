@@ -3,12 +3,12 @@
 node_modules/
 *.tsbuildinfo
 
-# Written by `make codegen`, never committed.
-js/packages/host-extension/src/generated/
-
-# Build outputs: tsc, wasm-pack and Vite.
+# Each npm package's bindings and build, written by `make packages`, never
+# committed.
+js/packages/*/src/generated/
 js/packages/*/dist/
-apps/host-app-web/wasm/
+
+# Build outputs: Vite.
 apps/*/dist/
 
 # Native bindings and builds, written by `make swift` and `make kotlin`.

@@ -10,44 +10,28 @@
 //! | 7 | `LocalStorage` |
 //! | 8 | `Notifications` |
 //! | 13 | `Signing` |
-//!
-//! `services!` names each service once:
-//!
-//! - its module;
-//! - its trait;
-//! - its place in [`methods`] and in [`ProductApi`].
 
-/// Declares every service from one list of `module::Trait`.
-///
-/// It declares:
-///
-/// - the modules;
-/// - the traits re-exported here;
-/// - [`methods`] joining their method tables;
-/// - [`ProductApi`] requiring them all.
-macro_rules! services {
-	($($module:ident :: $service:ident),+ $(,)?) => {
-		$(
-			pub mod $module;
-			pub use $module::$service;
-		)+
+pub mod account;
+pub mod local_storage;
+pub mod notifications;
+pub mod signing;
 
-		/// The method table of every service, for a dispatcher to serve
-		/// `host` with.
-		pub fn methods<H: ProductApi + 'static>() -> Vec<crate::dispatch::Method<H>> {
-			[$($module::methods()),+].into_iter().flatten().collect()
-		}
+pub use account::Account;
+pub use local_storage::LocalStorage;
+pub use notifications::Notifications;
+pub use signing::Signing;
 
-		/// Every service a host serves to products.
-		pub trait ProductApi: $($service +)+ Send + Sync {}
+use crate::dispatch::Method;
 
-		impl<T> ProductApi for T where T: $($service +)+ Send + Sync {}
-	};
-}
+/// Every service a host serves to products.
+pub trait ProductApi: Account + LocalStorage + Notifications + Signing {}
 
-services! {
-	account::Account,
-	local_storage::LocalStorage,
-	notifications::Notifications,
-	signing::Signing,
+impl<T: Account + LocalStorage + Notifications + Signing> ProductApi for T {}
+
+/// The method table of every service, for the core to serve `host` with.
+pub fn methods<H: ProductApi + 'static>() -> Vec<Method<H>> {
+	[account::methods(), local_storage::methods(), notifications::methods(), signing::methods()]
+		.into_iter()
+		.flatten()
+		.collect()
 }

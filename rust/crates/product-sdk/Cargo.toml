@@ -1,0 +1,26 @@
+[package]
+name = "product-sdk"
+version = "0.1.0"
+description = "The product SDK: builds a product's request frames from the protocol and reads the host's"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+# `cdylib` for its npm package's WASM binary; see `js/packages/`.
+crate-type = ["lib", "cdylib"]
+
+[dependencies]
+parity-scale-codec.workspace = true
+protocol.workspace = true
+thiserror.workspace = true
+uniffi.workspace = true
+
+# Its npm package's WASM binary.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+uniffi-runtime-wasm.workspace = true
+uniffi_core.workspace = true
+
+[lints]
+workspace = true

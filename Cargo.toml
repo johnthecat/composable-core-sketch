@@ -2,49 +2,53 @@
 resolver = "3"
 members = [
 	"rust/crates/*",
-	"apps/host-app-web/host-app-web-wasm",
 	"apps/host-app-native",
-	"apps/product-stand-in",
 ]
 
 [workspace.package]
 edition = "2024"
+# The toolchain the sketch is built and tested with.
+rust-version = "1.98"
 license = "MIT"
 publish = false
 
 [workspace.dependencies]
-anyhow = "1"
 async-trait = "0.1"
-clap = "4"
 futures = "0.3"
 futures-timer = "3"
 heck = "0.5"
-indoc = "2"
-js-sys = "0.3"
 parity-scale-codec = { version = "3", features = ["derive"] }
 proc-macro2 = "1"
 quote = "1"
-send_wrapper = "0.6"
-serde = { version = "1", features = ["derive"] }
-serde-wasm-bindgen = "0.6"
-serde_bytes = "0.11"
-serde_json = "1"
 sha2 = "0.10"
 syn = "2"
 thiserror = "2"
-uniffi = "0.32.0"
-wasm-bindgen = "0.2.118"
+# uniffi-bindgen-react-native 0.31 reads UniFFI 0.31 metadata, so the whole
+# workspace stays on 0.31 until it moves.
+uniffi = "0.31"
+# The last two are what a crate with an npm package (see
+# `js/packages/`) adds on wasm32, for uniffi-bindgen-react-native's WASM
+# player:
+#   - its allocator and panic hook;
+#   - `uniffi_core`'s single-threaded feature, which `ubrn build wasm2` checks
+#     for.
+# Only `uniffi_core` takes the feature, which relaxes bounds and nothing else.
+# On `uniffi` it would also make UniFFI's foreign trait impls `?Send` on
+# wasm32, and every extension point with them. On one thread `Send` costs
+# nothing, so the traits keep it on every target.
+uniffi_core = { version = "0.31", features = ["wasm-unstable-single-threaded"] }
+uniffi-runtime-wasm = "0.31.0-8"
 wasm-bindgen-futures = "0.4"
-wasm-bindgen-test = "0.3"
 web-sys = "0.3"
 
 host-extension = { path = "rust/crates/host-extension" }
-host-macros = { path = "rust/crates/host-macros" }
+host-extension-macros = { path = "rust/crates/host-extension-macros" }
 host-provider-notifier-log = { path = "rust/crates/host-provider-notifier-log" }
 host-provider-wallet-mock = { path = "rust/crates/host-provider-wallet-mock" }
 host-runtime = { path = "rust/crates/host-runtime" }
-product-stand-in = { path = "apps/product-stand-in" }
+product-sdk = { path = "rust/crates/product-sdk" }
 protocol = { path = "rust/crates/protocol" }
+protocol-macros = { path = "rust/crates/protocol-macros" }
 
 [workspace.lints.rust]
 missing_docs = "warn"

@@ -3,6 +3,7 @@ name = "tool-uniffi-bindgen"
 version = "0.1.0"
 description = "The UniFFI binding generator, at the workspace's UniFFI version"
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 

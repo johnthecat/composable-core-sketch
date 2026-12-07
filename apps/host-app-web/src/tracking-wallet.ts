@@ -7,14 +7,13 @@
 // marks the ones still pending as dropped.
 
 import {
-  WalletException,
+  WalletError,
+  WalletError_Tags,
   type AccountsListener,
-  type ProductAccount,
+  type WalletAccount,
   type SignRequest,
-  type Signature,
   type Wallet,
-  type WalletError,
-} from "@sketch/host-extension";
+} from "@sketch/host-runtime";
 
 /** Where a request between the core and the wallet stands. */
 export type RequestStatus =
@@ -66,12 +65,14 @@ export function trackRequests(
     onChange(requests);
   };
   const fail = (id: number, error: WalletError) =>
-    error.tag === "Rejected"
+    error.tag === WalletError_Tags.Rejected
       ? settle(id, "rejected", "declined on the phone")
       : settle(
           id,
           "failed",
-          error.tag === "Unknown" ? error.value.reason : error.tag,
+          WalletError.Unknown.instanceOf(error)
+            ? error.inner.reason
+            : error.tag,
         );
 
   async function track<T>(
@@ -86,7 +87,7 @@ export function trackRequests(
       settle(id, "answered", describe(value));
       return value;
     } catch (reason) {
-      if (reason instanceof WalletException) fail(id, reason.error);
+      if (WalletError.instanceOf(reason)) fail(id, reason);
       else settle(id, "failed", String(reason));
       throw reason;
     }
@@ -107,11 +108,11 @@ export function trackRequests(
         "sign",
         `sign ${request.payload.length} bytes with ${shortHex(request.publicKey)}`,
         () => inner.sign(request),
-        (signature: Signature) => `signature ${shortHex(signature.bytes)}`,
+        (signature) => `signature ${shortHex(signature)}`,
       ),
     setAccountsListener: (listener: AccountsListener) =>
       inner.setAccountsListener({
-        accountsChanged(accounts: ProductAccount[]) {
+        accountsChanged(accounts: WalletAccount[]) {
           add({
             method: "accountsChanged",
             summary: "the wallet pushed a change",
@@ -124,7 +125,7 @@ export function trackRequests(
   };
 }
 
-function countAccounts(accounts: ProductAccount[]): string {
+function countAccounts(accounts: WalletAccount[]): string {
   return accounts.length === 1 ? "1 account" : `${accounts.length} accounts`;
 }
 

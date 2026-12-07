@@ -4,9 +4,10 @@
 // to see every request the core sends to it, and plays a product by sending
 // protocol frames.
 //
-// The product's frames come from the stand-in product (`signRawFrame`,
-// `describeFrame`, ...), the same one the web host app drives the core with.
-// Built from the protocol crate's types, they are the bytes a product sends.
+// The product talks to the core only through the product SDK
+// (`signRawFrame`, `describeFrame`, ...), the same one the web host app's
+// product uses. Built from the protocol's types, its frames are the bytes a
+// product sends.
 
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -14,30 +15,29 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 import kotlin.system.exitProcess
 import kotlinx.coroutines.runBlocking
-import uniffi.host_app_native.hostRuntime
 import uniffi.host_extension.AccountsListener
 import uniffi.host_extension.FrameSink
 import uniffi.host_extension.Notifier
 import uniffi.host_extension.ProductContext
 import uniffi.host_extension.ProductStorage
 import uniffi.host_extension.SignRequest
-import uniffi.host_extension.Signature
 import uniffi.host_extension.UserConfirmation
 import uniffi.host_extension.UserConfirmationReview
 import uniffi.host_extension.Wallet
+import uniffi.host_extension.WalletAccount
 import uniffi.host_extension.WalletException
+import uniffi.host_runtime.HostRuntime
 import uniffi.host_runtime.ProductRuntime
 import uniffi.host_provider_notifier_log.logNotifier
-import uniffi.product_stand_in.FrameLeg
-import uniffi.product_stand_in.accountsSubscribeFrame
-import uniffi.product_stand_in.accountsUnsubscribeFrame
-import uniffi.product_stand_in.describeFrame
-import uniffi.product_stand_in.getAccountsFrame
-import uniffi.product_stand_in.pushNotificationFrame
-import uniffi.product_stand_in.signRawFrame
-import uniffi.product_stand_in.storageReadFrame
-import uniffi.product_stand_in.storageWriteFrame
-import uniffi.protocol.ProductAccount
+import uniffi.product_sdk.FrameLeg
+import uniffi.product_sdk.accountsSubscribeFrame
+import uniffi.product_sdk.accountsUnsubscribeFrame
+import uniffi.product_sdk.describeFrame
+import uniffi.product_sdk.getAccountsFrame
+import uniffi.product_sdk.pushNotificationFrame
+import uniffi.product_sdk.signRawFrame
+import uniffi.product_sdk.storageReadFrame
+import uniffi.product_sdk.storageWriteFrame
 import uniffi.host_provider_wallet_mock.MockPhone
 import uniffi.host_provider_wallet_mock.PhoneDecision
 
@@ -69,9 +69,9 @@ class ScriptedConfirmation : UserConfirmation {
  * each request the core sends and how it ends, and it gives the provider its
  * own accounts listener, so it sees each change the provider pushes. */
 class TrackingWallet(private val inner: Wallet) : Wallet {
-    override suspend fun accounts(): List<ProductAccount> = track("accounts") { inner.accounts() }
+    override suspend fun accounts(): List<WalletAccount> = track("accounts") { inner.accounts() }
 
-    override suspend fun sign(request: SignRequest): Signature =
+    override suspend fun sign(request: SignRequest): ByteArray =
         track("sign ${request.payload.size} bytes") { inner.sign(request) }
 
     override fun setAccountsListener(listener: AccountsListener) {
@@ -91,7 +91,7 @@ class TrackingWallet(private val inner: Wallet) : Wallet {
 
 /** Prints each account list the wallet pushes, then passes it to the core. */
 class TrackingListener(private val core: AccountsListener) : AccountsListener {
-    override fun accountsChanged(accounts: List<ProductAccount>) {
+    override fun accountsChanged(accounts: List<WalletAccount>) {
         println("  [wallet] pushed: ${accounts.map { it.name }}")
         core.accountsChanged(accounts)
     }
@@ -155,7 +155,7 @@ fun main() = runBlocking {
     val phone = MockPhone(200u)
     phone.addAccount("alice")
     val confirmation = ScriptedConfirmation()
-    val runtime = hostRuntime(
+    val runtime = HostRuntime(
         MemoryStorage(),
         confirmation,
         TrackingWallet(phone.wallet()),
@@ -193,7 +193,7 @@ fun main() = runBlocking {
 
     println("[host] a runtime with no providers attached")
     val bareSink = PrintingSink()
-    val bare = hostRuntime(MemoryStorage(), confirmation, null, null)
+    val bare = HostRuntime(MemoryStorage(), confirmation, null, null)
         .productRuntime(ProductContext("kotlin-product"), bareSink)
     send(bare, bareSink, "account.getAccounts", getAccountsFrame("1"), 1)
     send(bare, bareSink, "notifications.pushNotification", pushNotificationFrame("2", "saved"), 2)

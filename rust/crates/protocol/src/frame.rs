@@ -8,7 +8,7 @@
 //!
 //! The `(trait, method)` pair addresses a method through the method tables
 //! `#[wire_trait]` writes. `message_type` names which leg of the method's
-//! exchange the frame carries, so the dispatcher reads it without decoding the
+//! exchange the frame carries, so the core reads it without decoding the
 //! payload. The payload is that leg's value, SCALE-encoded and inlined without
 //! a length prefix.
 

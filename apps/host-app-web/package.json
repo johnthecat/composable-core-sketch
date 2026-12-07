@@ -2,10 +2,16 @@
   "name": "@sketch/host-app-web",
   "version": "0.0.0",
   "private": true,
-  "description": "The web host app: builds its WASM binary from host-app-web-wasm, implements storage and confirmation, picks providers, and drives the core with the stand-in product",
+  "description": "The web host app: imports the core, the providers and the product SDK as npm packages, implements storage and confirmation, and composes them in TypeScript",
   "type": "module",
+  "scripts": {
+    "start": "vite"
+  },
   "dependencies": {
-    "@sketch/host-extension": "*"
+    "@sketch/host-provider-notifier-log": "*",
+    "@sketch/host-provider-wallet-mock": "*",
+    "@sketch/host-runtime": "*",
+    "@sketch/product-sdk": "*"
   },
   "devDependencies": {
     "vite": "^8.0.0"

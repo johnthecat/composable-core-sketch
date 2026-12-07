@@ -1,24 +1,25 @@
 # host-runtime
 
-The core. It serves the product protocol to each product connection over the extension points the host supplies. It
-depends on the interface crate and never on a provider: a host crate links it with the providers it picks.
+The core. It serves the product protocol to each product over the extension points it defines in
+[host-extension](../host-extension/README.md), which the host passes in. It depends on the protocol and on its extension
+points, never on a provider. A native host links it; a web host imports it as the npm package `@sketch/host-runtime`
+([js/packages](../../../js/packages/README.md)).
 
 ## Look at
 
-1. [`src/runtime.rs`](src/runtime.rs): `HostExtensions` and `HostRuntime`. It hands out one `ProductRuntime` per
-   product.
-2. [`src/dispatcher.rs`](src/dispatcher.rs): a frame routed to its method by the wire pair.
-3. [`src/calls.rs`](src/calls.rs): the calls in flight, which a product runtime drops with itself. Natively they run on
-   one executor thread that every host runtime shares, so a Swift or Kotlin extension point is called off the app's
-   threads.
-4. [`src/runtime/capabilities.rs`](src/runtime/capabilities.rs): each method, served over the extension points.
-5. [`src/runtime/bus.rs`](src/runtime/bus.rs): the wallet's account changes fanned out to every subscription; see
+1. [`src/lib.rs`](src/lib.rs): `HostRuntime`. `HostRuntime::new` takes the extension points, and `product_runtime`
+   hands out one `ProductRuntime` per product.
+2. [`src/product_runtime.rs`](src/product_runtime.rs): `ProductRuntime`, which takes the product's frames, routes each
+   by its wire pair to the method that serves it, and drops the calls still in flight when it is dropped. Natively
+   the calls run on one executor thread that every host runtime shares; on the web, on the page's thread.
+3. [`src/services.rs`](src/services.rs): each protocol method, served over the extension points. It is the one place
+   the protocol's payloads and the extension points' types meet: it translates between them.
+4. [`src/accounts.rs`](src/accounts.rs): the wallet's account changes fanned out to every subscription; see
    [pushed changes](../host-extension/README.md#pushed-changes).
-6. [`src/wasm.rs`](src/wasm.rs): the runtime as a web host holds it.
 
 ## Tests
 
-[`src/runtime/tests.rs`](src/runtime/tests.rs) drives the core by frames and checks that:
+[`src/tests.rs`](src/tests.rs) drives the core by frames and checks that:
 
 - a confirmed signature reaches the wallet with the product's payload;
 - a refused confirmation is `Denied` before the wallet signs;
@@ -30,4 +31,4 @@ depends on the interface crate and never on a provider: a host crate links it wi
 
 ## Next
 
-- [host-extension](../host-extension/README.md), which declares what the core calls.
+- [host-extension](../host-extension/README.md), the extension points the core defines.

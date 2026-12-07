@@ -1,30 +1,26 @@
-// The demo's compositions end to end: the app's real WASM binary, holding the
-// core and both providers, driven by the stand-in product's frames. Needs
-// `make wasm` and the package builds.
+// The demo's compositions end to end: the packages the app imports, each with
+// its own WASM module, composed as the app composes them and driven by a
+// product through the product SDK's frames. Needs `make packages`.
 
-import { beforeAll, describe, expect, test } from "bun:test";
-import { readFile } from "node:fs/promises";
+import { describe, expect, test } from "bun:test";
 
-import type { Wallet } from "@sketch/host-extension";
-
-import init, {
+import { logNotifier } from "@sketch/host-provider-notifier-log";
+import { MockPhone, PhoneDecision } from "@sketch/host-provider-wallet-mock";
+import { HostRuntime, type Wallet } from "@sketch/host-runtime";
+import {
   FrameLeg,
   getAccountsFrame,
-  hostRuntime,
-  logNotifier,
-  MockPhone,
-  PhoneDecision,
   pushNotificationFrame,
   signRawFrame,
   storageReadFrame,
   storageWriteFrame,
-} from "../wasm/host_app_web_wasm.js";
+} from "@sketch/product-sdk";
 import {
   memoryStorage,
   pageConfirmation,
   showingNotifier,
 } from "./host-extensions.js";
-import { StandInProduct, type Frame } from "./stand-in-product.js";
+import { DemoProduct, type Frame } from "./demo-product.js";
 import { trackRequests, type WalletRequest } from "./tracking-wallet.js";
 import { TypeScriptWallet } from "./ts-wallet.js";
 
@@ -34,20 +30,12 @@ const approveAll = pageConfirmation(
   async () => true,
 );
 
-beforeAll(async () => {
-  await init({
-    module_or_path: await readFile(
-      new URL("../wasm/host_app_web_wasm_bg.wasm", import.meta.url),
-    ),
-  });
-});
-
 interface Composition {
-  product: StandInProduct;
+  product: DemoProduct;
   /** Every frame the core sent to `product`, in order. */
   frames: Frame[];
   /** Another product served by the same runtime. */
-  connect(productId: string): StandInProduct;
+  connect(productId: string): DemoProduct;
   phone: MockPhone;
   typeScriptWallet: TypeScriptWallet;
   alice: Uint8Array;
@@ -60,8 +48,8 @@ interface Composition {
 }
 
 async function compose(options: {
-  wallet: "tracked" | "typescript" | "none";
-  notifier?: boolean;
+  wallet: "tracked" | "provider" | "typescript" | "none";
+  notifier?: "wrapped" | "provider";
 }): Promise<Composition> {
   const phone = new MockPhone(0);
   phone.addAccount("alice");
@@ -72,26 +60,29 @@ async function compose(options: {
     tracked: trackRequests(phone.wallet(), (latest) => {
       requests = latest;
     }),
+    provider: phone.wallet(),
     typescript: typeScriptWallet,
     none: undefined,
   };
   const notices: string[] = [];
-  const runtime = hostRuntime(
+  const runtime = new HostRuntime(
     memoryStorage(),
     approveAll,
     wallets[options.wallet],
-    options.notifier
-      ? showingNotifier(logNotifier(), (text) => notices.push(text))
-      : undefined,
+    {
+      wrapped: showingNotifier(logNotifier(), (text) => notices.push(text)),
+      provider: logNotifier(),
+      none: undefined,
+    }[options.notifier ?? "none"],
   );
   const [alice] = await phone.wallet().accounts();
   const frames: Frame[] = [];
   return {
-    product: new StandInProduct(runtime, "test-product", (frame) =>
+    product: new DemoProduct(runtime, "test-product", (frame) =>
       frames.push(frame),
     ),
     frames,
-    connect: (productId) => new StandInProduct(runtime, productId),
+    connect: (productId) => new DemoProduct(runtime, productId),
     phone,
     typeScriptWallet,
     alice: alice?.publicKey ?? new Uint8Array(32),
@@ -115,11 +106,11 @@ const sign = async (composition: Composition, publicKey = composition.alice) =>
     )
   ).outcome;
 
-/** The account names in a frame the stand-in read back as text. */
+/** The account names in a frame the SDK read back as text. */
 const names = (frame: Frame) =>
   [...frame.outcome.matchAll(/name: "([^"]*)"/g)].map((match) => match[1]);
 
-describe("the stand-in product talking to the core through frames", () => {
+describe("a product talking to the core through the product SDK's frames", () => {
   test("a confirmed signature: the wrapper sees the account check and the product's message", async () => {
     const composition = await compose({ wallet: "tracked" });
 
@@ -167,7 +158,7 @@ describe("the stand-in product talking to the core through frames", () => {
   });
 
   test("a notice passes through the host's wrapper to the log provider", async () => {
-    const composition = await compose({ wallet: "none", notifier: true });
+    const composition = await compose({ wallet: "none", notifier: "wrapped" });
 
     const shown = await composition.product.call((requestId) =>
       pushNotificationFrame(requestId, "saved"),
@@ -263,17 +254,6 @@ describe("the stand-in product talking to the core through frames", () => {
     expect(followed.lists).toEqual([["carol"], ["carol", "erin"]]);
   });
 
-  test("an extension point object missing a method is refused when the runtime is built", () => {
-    const incomplete = {
-      accounts: async () => [],
-      sign: async () => ({ bytes: new Uint8Array(64) }),
-    } as unknown as Wallet;
-
-    expect(() => hostRuntime(memoryStorage(), approveAll, incomplete)).toThrow(
-      "the Wallet object has no method setAccountsListener",
-    );
-  });
-
   test("storage goes through the host's ProductStorage, scoped to the product", async () => {
     const composition = await compose({ wallet: "none" });
     const other = composition.connect("other-product");
@@ -295,8 +275,38 @@ describe("the stand-in product talking to the core through frames", () => {
     }).toEqual({
       written: "Ok(())",
       // "a note", as bytes.
-      own: "Ok(HostLocalStorageReadResponse { value: Some(Bytes([97, 32, 110, 111, 116, 101])) })",
+      own: "Ok(HostLocalStorageReadResponse { value: Some([97, 32, 110, 111, 116, 101]) })",
       others: "Ok(HostLocalStorageReadResponse { value: None })",
+    });
+  });
+
+  // Each package has its own WASM module. Here the core holds objects the
+  // provider modules built, and the wallet's module holds the accounts
+  // listener the core's module built, with no host code between them.
+  test("the providers' own objects, passed straight to the core", async () => {
+    const composition = await compose({
+      wallet: "provider",
+      notifier: "provider",
+    });
+    const followed = follow(composition);
+    await followed.next();
+
+    const signed = await sign(composition);
+    const pushed = followed.next();
+    composition.phone.addAccount("bob");
+    await pushed;
+    const notice = await composition.product.call((requestId) =>
+      pushNotificationFrame(requestId, "saved"),
+    );
+
+    expect({
+      signed,
+      lists: followed.lists,
+      notice: notice.outcome,
+    }).toEqual({
+      signed: expect.stringMatching(/^Ok\(HostSignRawResponse/),
+      lists: [["alice"], ["alice", "bob"]],
+      notice: "Ok(())",
     });
   });
 });

@@ -4,26 +4,26 @@
 
 use std::sync::Arc;
 
-use host_macros::{extension_error, extension_listener, extension_point, extension_type};
-pub use protocol::api::account::ProductAccount;
-use protocol::{Bytes, Bytes32, Bytes64};
+use host_extension_macros::{extension_error, extension_point};
+
+use crate::{Bytes32, Bytes64};
+
+/// An account the wallet holds.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct WalletAccount {
+	/// 32-byte public key that identifies the account.
+	pub public_key: Bytes32,
+	/// Name the user gave the account.
+	pub name: String,
+}
 
 /// A request to sign `payload` with the account `public_key`.
-#[extension_type]
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct SignRequest {
 	/// Public key of the account to sign with.
 	pub public_key: Bytes32,
 	/// Bytes to sign.
-	pub payload: Bytes,
-}
-
-/// A signature the wallet produced.
-#[extension_type]
-#[derive(Debug, PartialEq)]
-pub struct Signature {
-	/// 64 signature bytes.
-	pub bytes: Bytes64,
+	pub payload: Vec<u8>,
 }
 
 /// Why the wallet did not answer a request.
@@ -42,11 +42,11 @@ pub enum WalletError {
 #[extension_point]
 pub trait Wallet: Send + Sync {
 	/// Lists the accounts the wallet holds.
-	async fn accounts(&self) -> Result<Vec<ProductAccount>, WalletError>;
+	async fn accounts(&self) -> Result<Vec<WalletAccount>, WalletError>;
 
-	/// Signs `request.payload` with `request.public_key`, resolving once the
-	/// user approves.
-	async fn sign(&self, request: SignRequest) -> Result<Signature, WalletError>;
+	/// Signs `request.payload` with `request.public_key`, resolving with the
+	/// signature once the user approves.
+	async fn sign(&self, request: SignRequest) -> Result<Bytes64, WalletError>;
 
 	/// Pushes every later change of the account list to `listener`. The core
 	/// calls it once, when it attaches the wallet; a wallet keeps the last
@@ -56,10 +56,10 @@ pub trait Wallet: Send + Sync {
 
 /// Where a wallet pushes changes of its account list. The core implements it,
 /// and so does host code around a wallet that wants to see the changes.
-#[extension_listener]
+#[extension_point]
 pub trait AccountsListener: Send + Sync {
 	/// The account list changed to `accounts`. Returns at once.
-	fn accounts_changed(&self, accounts: Vec<ProductAccount>);
+	fn accounts_changed(&self, accounts: Vec<WalletAccount>);
 }
 
 #[cfg(test)]

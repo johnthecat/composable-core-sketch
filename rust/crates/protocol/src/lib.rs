@@ -4,11 +4,10 @@
 //! [`api`] declares one trait per service, each method tagged with its wire id.
 //! The request, response and error types a trait carries sit next to it.
 //! `#[wire_trait]` writes each trait's method table ([`dispatch`]), which the
-//! host runtime serves; `tool-codegen` reads this crate's rustdoc JSON for
-//! the protocol types an extension point names.
+//! host runtime serves.
 //!
-//! This crate holds no runtime, so an interface crate may name its types in
-//! extension point signatures without depending on the core.
+//! A product and the core both speak it; nothing else does. The extension
+//! points never see it: the core translates between its payloads and theirs.
 
 use core::{
 	pin::Pin,
@@ -19,15 +18,10 @@ use futures::Stream;
 use parity_scale_codec::{Decode, Encode};
 
 pub mod api;
-mod bytes;
 pub mod dispatch;
 pub mod frame;
 
-pub use bytes::{Bytes, Bytes32, Bytes64};
-pub use host_macros::{wire, wire_trait};
-
-#[cfg(not(target_arch = "wasm32"))]
-uniffi::setup_scaffolding!();
+pub use protocol_macros::{wire, wire_trait};
 
 /// How a call failed: with the method's own error, or for a reason any method
 /// can fail with.

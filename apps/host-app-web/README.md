@@ -1,8 +1,16 @@
 # @sketch/host-app-web
 
-The web host app. It builds its WASM binary from [host-app-web-wasm](host-app-web-wasm/README.md) and implements storage
-and confirmation on the page. Then it picks the providers and drives the core with
-[product-stand-in](../product-stand-in/README.md).
+The web host app. It is a plain TypeScript project. It holds no Rust and no generated code, and imports the core, the
+providers and the product SDK as [npm packages](../../js/packages/README.md), the way a project outside this
+repository would:
+
+- `@sketch/host-runtime`;
+- `@sketch/host-provider-wallet-mock`;
+- `@sketch/host-provider-notifier-log`;
+- `@sketch/product-sdk`.
+
+It implements storage and confirmation on the page, picks the providers, composes them into the core, and drives the
+core with a demo product that talks to it through the product SDK.
 
 ## Look at
 
@@ -10,7 +18,7 @@ and confirmation on the page. Then it picks the providers and drives the core wi
 2. [`src/tracking-wallet.ts`](src/tracking-wallet.ts): host code around the wallet provider.
 3. [`src/ts-wallet.ts`](src/ts-wallet.ts): a wallet written only in TypeScript.
 4. [`src/host-extensions.ts`](src/host-extensions.ts): storage and confirmation on the page.
-5. [`src/stand-in-product.ts`](src/stand-in-product.ts): the stand-in product's frames sent into a product runtime.
+5. [`src/demo-product.ts`](src/demo-product.ts): the demo product, whose product SDK frames go into a product runtime.
 
 ## The page
 
@@ -25,14 +33,14 @@ and confirmation on the page. Then it picks the providers and drives the core wi
 - how the user confirmation answers;
 - how and when the simulated phone answers sign requests.
 
-The app adds accounts, which the product's subscription sees. The stand-in product's buttons send one frame each, and
+The app adds accounts, which the product's subscription sees. The demo product's buttons send one frame each, and
 the page lists every frame the core sends back. Reconnecting the product frees its product runtime, which drops its
 calls in flight. A missing wallet or notifier makes the product calls that need it fail as `Unsupported`.
 
 ## Tests
 
-[`src/composition.test.ts`](src/composition.test.ts) checks the glue through the app's real WASM binary, driven by the
-stand-in product's frames:
+[`src/composition.test.ts`](src/composition.test.ts) checks the compositions through the packages the app imports, each
+with its own WASM module, driven by a product through the product SDK's frames:
 
 - a signature through the tracking wallet;
 - a declined request;
@@ -41,8 +49,9 @@ stand-in product's frames:
 - an account pushed through the tracking wallet and through the TypeScript wallet;
 - a stopped subscription that receives no frame;
 - storage scoped to each product;
-- an extension point object missing a method.
+- the providers' own objects passed straight to the core, across the packages' modules.
 
 ## Next
 
-- [product-stand-in](../product-stand-in/README.md), the frames the page sends.
+- [js/packages](../../js/packages/README.md), the packages it composes.
+- [product-sdk](../../rust/crates/product-sdk/README.md), the SDK the page's demo product uses.

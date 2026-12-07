@@ -1,7 +1,6 @@
 //! The `ProductStorage` extension point: where products' values persist.
 
-use host_macros::{extension_error, extension_point};
-use protocol::Bytes;
+use host_extension_macros::{extension_error, extension_point};
 
 /// Why a value was not read or written.
 #[extension_error]
@@ -15,8 +14,8 @@ pub enum ProductStorageError {
 #[extension_point]
 pub trait ProductStorage: Send + Sync {
 	/// Read the value at `key`.
-	async fn read(&self, key: String) -> Result<Option<Bytes>, ProductStorageError>;
+	async fn read(&self, key: String) -> Result<Option<Vec<u8>>, ProductStorageError>;
 
 	/// Write `value` at `key`.
-	async fn write(&self, key: String, value: Bytes) -> Result<(), ProductStorageError>;
+	async fn write(&self, key: String, value: Vec<u8>) -> Result<(), ProductStorageError>;
 }
