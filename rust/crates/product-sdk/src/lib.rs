@@ -8,7 +8,7 @@
 use std::fmt::Debug;
 
 use parity_scale_codec::{Decode, DecodeAll, Encode};
-use protocol::{
+use truapi::{
 	CallError,
 	api::{
 		account::{

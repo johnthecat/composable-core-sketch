@@ -49,9 +49,9 @@ fmt-check: ## Check formatting without changing files.
 	$(BIN)/prettier --check $(PRETTIER_FILES)
 
 # The wasm32 pass lints what only the web build compiles, such as the core's
-# spawner and the providers' browser timer and console: each package's crate,
-# which has its package's name.
-WASM_CRATES := $(patsubst js/packages/%,-p %,$(PACKAGES))
+# spawner and the providers' browser timer and console: the crate each
+# package's `package.json` names.
+WASM_CRATES := $(foreach package,$(PACKAGES),-p $(shell node -p "require('./$(package)/package.json').crate"))
 
 clippy: ## Clippy, warnings denied: the native workspace, then the crates the packages build for wasm32.
 	CARGO_BUILD_WARNINGS=deny cargo clippy --workspace --all-targets

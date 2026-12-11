@@ -56,11 +56,11 @@ final class TrackingWallet: Wallet, @unchecked Sendable {
         self.inner = inner
     }
 
-    func accounts() async throws -> [WalletAccount] {
+    func accounts() async throws -> [ProductAccount] {
         try await track("accounts") { try await self.inner.accounts() }
     }
 
-    func sign(request: SignRequest) async throws -> Data {
+    func sign(request: HostSignRawRequest) async throws -> Data {
         try await track("sign \(request.payload.count) bytes") {
             try await self.inner.sign(request: request)
         }
@@ -91,7 +91,7 @@ final class TrackingListener: AccountsListener, @unchecked Sendable {
         self.core = core
     }
 
-    func accountsChanged(accounts: [WalletAccount]) {
+    func accountsChanged(accounts: [ProductAccount]) {
         print("  [wallet] pushed: \(accounts.map(\.name))")
         core.accountsChanged(accounts: accounts)
     }

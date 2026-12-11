@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 
-// The web host app. Each `@sketch/*` package it imports opens its own `.wasm`
+// The web host app. Each package of `js/packages/` it imports opens its own `.wasm`
 // with `new URL(…, import.meta.url)` and top-level `await`; Vite serves and
 // emits the file from that, and the `es2022` target keeps the `await`.
 export default defineConfig({

@@ -2,18 +2,18 @@
 // to the provider, so it sees every call the core makes through the extension
 // point and records how each one stands. It gives the provider its own
 // accounts listener, which records each change the provider pushes and passes
-// it on to the core's. The core has no status API for this. When the host
-// disconnects the product, the core drops the product's calls, and the host
-// marks the ones still pending as dropped.
+// it on to the core's. The core has no status API for this. When the core
+// drops a call, it aborts the call's signal: the wrapper marks the request
+// dropped, and passes the signal on, which cancels the provider's call.
 
 import {
+  HostSignRawError,
   WalletError,
-  WalletError_Tags,
   type AccountsListener,
-  type WalletAccount,
-  type SignRequest,
+  type ProductAccount,
+  type HostSignRawRequest,
   type Wallet,
-} from "@sketch/host-runtime";
+} from "@parity/truapi-host";
 
 /** Where a request between the core and the wallet stands. */
 export type RequestStatus =
@@ -32,12 +32,6 @@ export interface WalletRequest {
   readonly settledAt?: number;
 }
 
-/** A `Wallet` that reports what passes through it. */
-export interface TrackingWallet extends Wallet {
-  /** The host disconnected the product, so the core dropped its pending calls. */
-  callsDropped(): void;
-}
-
 /**
  * Wraps `inner` in a `Wallet` that reports every request the core sends
  * through it and every change `inner` pushes. `onChange` receives the full
@@ -46,7 +40,7 @@ export interface TrackingWallet extends Wallet {
 export function trackRequests(
   inner: Wallet,
   onChange: (requests: readonly WalletRequest[]) => void,
-): TrackingWallet {
+): Wallet {
   let requests: WalletRequest[] = [];
   let nextId = 1;
 
@@ -64,13 +58,14 @@ export function trackRequests(
     );
     onChange(requests);
   };
-  const fail = (id: number, error: WalletError) =>
-    error.tag === WalletError_Tags.Rejected
+  const fail = (id: number, error: HostSignRawError | WalletError) =>
+    HostSignRawError.Rejected.instanceOf(error)
       ? settle(id, "rejected", "declined on the phone")
       : settle(
           id,
           "failed",
-          WalletError.Unknown.instanceOf(error)
+          HostSignRawError.Unknown.instanceOf(error) ||
+            WalletError.Unknown.instanceOf(error)
             ? error.inner.reason
             : error.tag,
         );
@@ -78,41 +73,48 @@ export function trackRequests(
   async function track<T>(
     method: "accounts" | "sign",
     summary: string,
+    options: { signal: AbortSignal } | undefined,
     call: () => Promise<T>,
     describe: (value: T) => string,
   ): Promise<T> {
     const id = add({ method, summary, status: "pending" });
+    options?.signal.addEventListener(
+      "abort",
+      () => settle(id, "dropped", "the core dropped the call"),
+      { once: true },
+    );
     try {
       const value = await call();
       settle(id, "answered", describe(value));
       return value;
     } catch (reason) {
-      if (WalletError.instanceOf(reason)) fail(id, reason);
+      if (HostSignRawError.instanceOf(reason) || WalletError.instanceOf(reason))
+        fail(id, reason);
       else settle(id, "failed", String(reason));
       throw reason;
     }
   }
 
   return {
-    callsDropped() {
-      for (const request of requests) {
-        if (request.status === "pending") {
-          settle(request.id, "dropped", "the product disconnected");
-        }
-      }
-    },
-    accounts: () =>
-      track("accounts", "list accounts", () => inner.accounts(), countAccounts),
-    sign: (request: SignRequest) =>
+    accounts: (options) =>
+      track(
+        "accounts",
+        "list accounts",
+        options,
+        () => inner.accounts(options),
+        countAccounts,
+      ),
+    sign: (request: HostSignRawRequest, options) =>
       track(
         "sign",
         `sign ${request.payload.length} bytes with ${shortHex(request.publicKey)}`,
-        () => inner.sign(request),
+        options,
+        () => inner.sign(request, options),
         (signature) => `signature ${shortHex(signature)}`,
       ),
     setAccountsListener: (listener: AccountsListener) =>
       inner.setAccountsListener({
-        accountsChanged(accounts: WalletAccount[]) {
+        accountsChanged(accounts: ProductAccount[]) {
           add({
             method: "accountsChanged",
             summary: "the wallet pushed a change",
@@ -125,7 +127,7 @@ export function trackRequests(
   };
 }
 
-function countAccounts(accounts: WalletAccount[]): string {
+function countAccounts(accounts: ProductAccount[]): string {
   return accounts.length === 1 ? "1 account" : `${accounts.length} accounts`;
 }
 

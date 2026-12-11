@@ -1,12 +1,12 @@
 # @sketch/host-app-web
 
 The web host app. It is a plain TypeScript project. It holds no Rust and no generated code, and imports the core, the
-providers and the product SDK as [npm packages](../../js/packages/README.md), the way a project outside this
-repository would:
+providers and the product SDK as [npm packages](../../js/packages/README.md), the way a project outside this repository
+would:
 
-- `@sketch/host-runtime`;
-- `@sketch/host-provider-wallet-mock`;
-- `@sketch/host-provider-notifier-log`;
+- `@parity/truapi-host`;
+- `@parity/truapi-host-provider-wallet-mock`;
+- `@parity/truapi-host-provider-notifier-log`;
 - `@sketch/product-sdk`.
 
 It implements storage and confirmation on the page, picks the providers, composes them into the core, and drives the
@@ -33,9 +33,11 @@ core with a demo product that talks to it through the product SDK.
 - how the user confirmation answers;
 - how and when the simulated phone answers sign requests.
 
-The app adds accounts, which the product's subscription sees. The demo product's buttons send one frame each, and
-the page lists every frame the core sends back. Reconnecting the product frees its product runtime, which drops its
-calls in flight. A missing wallet or notifier makes the product calls that need it fail as `Unsupported`.
+The app adds accounts, which the product's subscription sees. The demo product's buttons send one frame each, and the
+page lists every frame the core sends back. Reconnecting the product frees its product runtime, which drops its calls in
+flight: the core aborts each call's signal, and the tracking wallet marks the request dropped and passes the signal on
+to the provider, which cancels its call. A missing wallet or notifier makes the product calls that need it fail as
+`Unsupported`.
 
 ## Tests
 
@@ -44,6 +46,7 @@ with its own WASM module, driven by a product through the product SDK's frames:
 
 - a signature through the tracking wallet;
 - a declined request;
+- a request dropped when the product disconnects;
 - the TypeScript wallet;
 - the notifier wrapper;
 - an account pushed through the tracking wallet and through the TypeScript wallet;

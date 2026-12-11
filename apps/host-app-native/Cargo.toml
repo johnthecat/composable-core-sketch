@@ -11,10 +11,10 @@ publish.workspace = true
 crate-type = ["cdylib", "staticlib"]
 
 [dependencies]
-host-provider-notifier-log.workspace = true
-host-provider-wallet-mock.workspace = true
-host-runtime.workspace = true
+truapi-host-provider-notifier-log.workspace = true
+truapi-host-provider-wallet-mock.workspace = true
 product-sdk.workspace = true
+truapi = { workspace = true, features = ["runtime"] }
 
 [lints]
 workspace = true

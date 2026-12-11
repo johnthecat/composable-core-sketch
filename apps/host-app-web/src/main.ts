@@ -5,14 +5,17 @@
 
 import "./style.css";
 
-import { logNotifier } from "@sketch/host-provider-notifier-log";
-import { MockPhone, PhoneDecision } from "@sketch/host-provider-wallet-mock";
+import { logNotifier } from "@parity/truapi-host-provider-notifier-log";
+import {
+  MockPhone,
+  PhoneDecision,
+} from "@parity/truapi-host-provider-wallet-mock";
 import {
   HostRuntime,
   type Notifier,
   type UserConfirmationReview,
   type Wallet,
-} from "@sketch/host-runtime";
+} from "@parity/truapi-host";
 import {
   FrameLeg,
   getAccountsFrame,
@@ -30,7 +33,6 @@ import {
 import {
   shortHex,
   trackRequests,
-  type TrackingWallet,
   type WalletRequest,
 } from "./tracking-wallet.js";
 import { DemoProduct, type Frame } from "./demo-product.js";
@@ -75,19 +77,16 @@ async function main(): Promise<void> {
   );
 
   // Each composition gets its own tracking wallet. One from a dropped runtime
-  // may still settle a call; only the current one draws.
+  // still marks its calls dropped; only the current one draws.
   let composition = 0;
-  let tracking: TrackingWallet | undefined;
   let currentWallet: Wallet | undefined;
   const pickWallet = (choice: WalletChoice): Wallet | undefined => {
     const current = composition;
-    tracking = undefined;
     switch (choice) {
       case "tracked":
-        tracking = trackRequests(phone.wallet(), (requests) => {
+        return trackRequests(phone.wallet(), (requests) => {
           if (current === composition) renderRequests(requests);
         });
-        return tracking;
       case "provider":
         return phone.wallet();
       case "typescript":
@@ -129,7 +128,6 @@ async function main(): Promise<void> {
     followButton.textContent = "Follow accounts";
     product?.disconnect();
     product = undefined;
-    tracking?.callsDropped();
   };
   const compose = () => {
     disconnectProduct();

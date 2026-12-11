@@ -41,14 +41,11 @@ uniffi-runtime-wasm = "0.31.0-8"
 wasm-bindgen-futures = "0.4"
 web-sys = "0.3"
 
-host-extension = { path = "rust/crates/host-extension" }
-host-extension-macros = { path = "rust/crates/host-extension-macros" }
-host-provider-notifier-log = { path = "rust/crates/host-provider-notifier-log" }
-host-provider-wallet-mock = { path = "rust/crates/host-provider-wallet-mock" }
-host-runtime = { path = "rust/crates/host-runtime" }
+truapi-host-provider-notifier-log = { path = "rust/crates/truapi-host-provider-notifier-log" }
+truapi-host-provider-wallet-mock = { path = "rust/crates/truapi-host-provider-wallet-mock" }
 product-sdk = { path = "rust/crates/product-sdk" }
-protocol = { path = "rust/crates/protocol" }
-protocol-macros = { path = "rust/crates/protocol-macros" }
+truapi-macros = { path = "rust/crates/truapi-macros" }
+truapi = { path = "rust/crates/truapi", default-features = false }
 
 [workspace.lints.rust]
 missing_docs = "warn"

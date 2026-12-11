@@ -1,4 +1,0 @@
-# The extension points' bytes cross to TypeScript as a `Uint8Array`, as the
-# browser's own APIs hand bytes over, rather than an `ArrayBuffer`.
-[bindings.typescript]
-strictByteArrays = true
