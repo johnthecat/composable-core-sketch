@@ -31,7 +31,7 @@ case "${1:-}" in
   swift)
     OUT=target/uniffi-swift
     rm -rf "$OUT"
-    cargo run -q -p tool-uniffi-bindgen -- generate --library "$LIBRARY" --language swift --out-dir "$OUT"
+    cargo run -q -p uniffi-bindgen-cli -- generate --library "$LIBRARY" --language swift --out-dir "$OUT"
     SWIFT=apps/host-app-swift/Sources
     rm -rf "$SWIFT/HostAppNative" "$SWIFT/HostAppNativeFFI"
     mkdir -p "$SWIFT/HostAppNative" "$SWIFT/HostAppNativeFFI"
@@ -47,7 +47,7 @@ case "${1:-}" in
   kotlin)
     OUT=apps/host-app-kotlin/build/generated/uniffi
     rm -rf "$OUT"
-    cargo run -q -p tool-uniffi-bindgen -- generate --library "$LIBRARY" --language kotlin --no-format --out-dir "$OUT"
+    cargo run -q -p uniffi-bindgen-cli -- generate --library "$LIBRARY" --language kotlin --no-format --out-dir "$OUT"
     ;;
   *)
     echo "usage: $0 swift|kotlin" >&2

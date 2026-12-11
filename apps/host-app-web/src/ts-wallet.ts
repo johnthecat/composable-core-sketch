@@ -3,12 +3,12 @@
 // standing in for real ones, not cryptographic keys or signatures.
 
 import {
-  WalletError,
+  HostSignRawError,
   type AccountsListener,
-  type WalletAccount,
-  type SignRequest,
+  type ProductAccount,
+  type HostSignRawRequest,
   type Wallet,
-} from "@sketch/host-runtime";
+} from "@parity/truapi-host";
 
 async function sha(algorithm: "SHA-256" | "SHA-512", ...parts: Uint8Array[]) {
   const joined = new Uint8Array(
@@ -24,7 +24,7 @@ async function sha(algorithm: "SHA-256" | "SHA-512", ...parts: Uint8Array[]) {
 
 /** An in-memory wallet that signs at once. */
 export class TypeScriptWallet implements Wallet {
-  #accounts: WalletAccount[] = [];
+  #accounts: ProductAccount[] = [];
   #listener: AccountsListener | undefined;
 
   /** Add an account named `name`, and push the new list to the listener. */
@@ -37,17 +37,17 @@ export class TypeScriptWallet implements Wallet {
     this.#listener?.accountsChanged(this.#accounts);
   }
 
-  async accounts(): Promise<WalletAccount[]> {
+  async accounts(): Promise<ProductAccount[]> {
     return this.#accounts;
   }
 
-  async sign(request: SignRequest): Promise<Uint8Array> {
+  async sign(request: HostSignRawRequest): Promise<Uint8Array> {
     const known = this.#accounts.some((account) =>
       account.publicKey.every(
         (byte, index) => byte === request.publicKey[index],
       ),
     );
-    if (!known) throw new WalletError.UnknownAccount();
+    if (!known) throw new HostSignRawError.UnknownAccount();
     return sha("SHA-512", request.publicKey, request.payload);
   }
 

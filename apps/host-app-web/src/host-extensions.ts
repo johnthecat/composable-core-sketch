@@ -7,7 +7,7 @@ import type {
   ProductStorage,
   UserConfirmation,
   UserConfirmationReview,
-} from "@sketch/host-runtime";
+} from "@parity/truapi-host";
 
 /** How the page answers a confirmation. */
 export type ConfirmationMode = "ask" | "approve" | "deny";
@@ -35,9 +35,9 @@ export function showingNotifier(
   show: (text: string) => void,
 ): Notifier {
   return {
-    async notify(text) {
+    async notify(text, options) {
       show(text);
-      await inner.notify(text);
+      await inner.notify(text, options);
     },
   };
 }

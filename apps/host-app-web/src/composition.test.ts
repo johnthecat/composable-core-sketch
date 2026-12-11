@@ -4,9 +4,12 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { logNotifier } from "@sketch/host-provider-notifier-log";
-import { MockPhone, PhoneDecision } from "@sketch/host-provider-wallet-mock";
-import { HostRuntime, type Wallet } from "@sketch/host-runtime";
+import { logNotifier } from "@parity/truapi-host-provider-notifier-log";
+import {
+  MockPhone,
+  PhoneDecision,
+} from "@parity/truapi-host-provider-wallet-mock";
+import { HostRuntime, type Wallet } from "@parity/truapi-host";
 import {
   FrameLeg,
   getAccountsFrame,
@@ -106,6 +109,14 @@ const sign = async (composition: Composition, publicKey = composition.alice) =>
     )
   ).outcome;
 
+/** Resolves once `condition` holds, checking after each turn of the event loop. */
+async function until(condition: () => boolean): Promise<void> {
+  for (let turn = 0; turn < 100 && !condition(); turn++) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  expect(condition()).toBe(true);
+}
+
 /** The account names in a frame the SDK read back as text. */
 const names = (frame: Frame) =>
   [...frame.outcome.matchAll(/name: "([^"]*)"/g)].map((match) => match[1]);
@@ -142,6 +153,25 @@ describe("a product talking to the core through the product SDK's frames", () =>
 
     expect(outcome).toBe("Err(Domain(Rejected))");
     expect(composition.requests().at(-1)?.status).toBe("rejected");
+  });
+
+  // The core reports a dropped call only by aborting its signal, so the
+  // wrapper learns of it there, with no status API in the core.
+  test("a request still on the phone when the product disconnects is dropped", async () => {
+    const composition = await compose({ wallet: "tracked" });
+    composition.phone.setDecision(PhoneDecision.Unreachable);
+    void sign(composition);
+    await until(() => composition.requests().at(-1)?.method === "sign");
+
+    composition.product.disconnect();
+    await until(() => composition.requests().at(-1)?.status !== "pending");
+
+    expect(composition.requests().at(-1)).toEqual({
+      method: "sign",
+      status: "dropped",
+      summary: expect.stringMatching(/^sign 2 bytes with /),
+      outcome: "the core dropped the call",
+    });
   });
 
   test("a wallet written in TypeScript serves the core like a provider", async () => {

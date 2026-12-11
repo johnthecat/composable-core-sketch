@@ -13,8 +13,8 @@ crate-type = ["lib", "cdylib"]
 
 [dependencies]
 parity-scale-codec.workspace = true
-protocol.workspace = true
 thiserror.workspace = true
+truapi.workspace = true
 uniffi.workspace = true
 
 # Its npm package's WASM binary.

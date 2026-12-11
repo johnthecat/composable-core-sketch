@@ -4,7 +4,7 @@
 //!
 //! `README.md` describes its role in the demo.
 
-use host_provider_notifier_log as _;
-use host_provider_wallet_mock as _;
-use host_runtime as _;
 use product_sdk as _;
+use truapi as _;
+use truapi_host_provider_notifier_log as _;
+use truapi_host_provider_wallet_mock as _;

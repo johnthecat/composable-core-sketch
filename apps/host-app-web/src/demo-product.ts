@@ -2,7 +2,7 @@
 // whose frames go straight into a product runtime. The core serves them as it
 // serves any product's frames; the Swift and Kotlin apps send the same ones.
 
-import type { HostRuntime, ProductRuntime } from "@sketch/host-runtime";
+import type { HostRuntime, ProductRuntime } from "@parity/truapi-host";
 import {
   accountsSubscribeFrame,
   accountsUnsubscribeFrame,

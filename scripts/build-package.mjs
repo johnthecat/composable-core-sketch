@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Builds one crate's npm package, given the package's directory:
 //
-//   node scripts/build-package.mjs js/packages/host-runtime
+//   node scripts/build-package.mjs js/packages/truapi-host
 //
-// The package `@sketch/<crate>` is built from the workspace crate `<crate>`.
+// The package is built from the workspace crate its `package.json` names as
+// `crate`.
 //
 // 1. `ubrn build wasm2` builds the crate for wasm32. It writes the crate's
 //    TypeScript bindings into `src/generated/`, along with those of every
@@ -56,9 +57,10 @@ const dist = join(dir, "dist");
 const run = (command, args) =>
   execFileSync(command, args, { cwd: dir, stdio: "inherit" });
 
-// The crate the package is named after, and the config `ubrn` reads.
-const { name } = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
-const crate = name.replace(/^@sketch\//, "");
+// The crate the package is built from, and the config `ubrn` reads.
+const { name, crate } = JSON.parse(
+  readFileSync(join(dir, "package.json"), "utf8"),
+);
 const metadata = JSON.parse(
   execFileSync("cargo", ["metadata", "--no-deps", "--format-version", "1"], {
     cwd: root,

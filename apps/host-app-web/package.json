@@ -8,9 +8,9 @@
     "start": "vite"
   },
   "dependencies": {
-    "@sketch/host-provider-notifier-log": "*",
-    "@sketch/host-provider-wallet-mock": "*",
-    "@sketch/host-runtime": "*",
+    "@parity/truapi-host-provider-notifier-log": "*",
+    "@parity/truapi-host-provider-wallet-mock": "*",
+    "@parity/truapi-host": "*",
     "@sketch/product-sdk": "*"
   },
   "devDependencies": {

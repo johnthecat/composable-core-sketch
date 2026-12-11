@@ -1,0 +1,30 @@
+{
+  "name": "@parity/truapi-host-provider-notifier-log",
+  "crate": "truapi-host-provider-notifier-log",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Notifier provider that writes each notice to the browser console",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/johnthecat/composable-core-sketch.git",
+    "directory": "js/packages/truapi-host-provider-notifier-log"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@ubjs/core": "0.31.0-8",
+    "@ubjs/wasm": "0.31.0-8"
+  },
+  "peerDependencies": {
+    "@parity/truapi-host": "0.1.0"
+  }
+}
